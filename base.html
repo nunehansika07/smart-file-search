@@ -1,0 +1,147 @@
+// ============================================================
+// DASHBOARD JAVASCRIPT - dashboard.js
+// Handles file details, deletion, etc.
+// ============================================================
+
+// ============================================================
+// SHOW FILE DETAILS IN MODAL POPUP
+// ============================================================
+
+async function showDetails(fileId) {
+    // Show the modal
+    const modal = new bootstrap.Modal(document.getElementById('fileDetailsModal'));
+    modal.show();
+    
+    // Show loading spinner
+    document.getElementById('modalContent').innerHTML = `
+        <div class="text-center py-3">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2">Loading details...</p>
+        </div>`;
+    
+    try {
+        // Fetch file details from server
+        const response = await fetch(`/file_details/${fileId}`);
+        const file = await response.json();
+        
+        if (file.error) {
+            document.getElementById('modalContent').innerHTML = `<p class="text-danger">Error: ${file.error}</p>`;
+            return;
+        }
+        
+        // Display file details
+        document.getElementById('modalContent').innerHTML = `
+            <div class="row g-3">
+                <!-- File Name -->
+                <div class="col-12">
+                    <label class="text-muted small">File Name</label>
+                    <p class="fw-semibold mb-0">
+                        <i class="bi bi-file-earmark text-primary me-2"></i>${file.filename}
+                    </p>
+                </div>
+                
+                <!-- Category & Size -->
+                <div class="col-6">
+                    <label class="text-muted small">Category</label>
+                    <p class="mb-0"><span class="badge-category">${file.category}</span></p>
+                </div>
+                <div class="col-6">
+                    <label class="text-muted small">File Size</label>
+                    <p class="mb-0">${file.file_size}</p>
+                </div>
+                
+                <!-- Upload Date -->
+                <div class="col-6">
+                    <label class="text-muted small">Upload Date</label>
+                    <p class="mb-0">${file.upload_date}</p>
+                </div>
+                
+                <!-- File Path -->
+                <div class="col-12">
+                    <label class="text-muted small">Stored Location</label>
+                    <p class="mb-0 font-mono" style="word-break:break-all; font-size:0.8rem; background:var(--bg2); padding:8px 12px; border-radius:6px;">
+                        <i class="bi bi-folder2 me-2 text-warning"></i>${file.filepath}
+                    </p>
+                </div>
+                
+                <!-- Content Preview -->
+                ${file.content_preview ? `
+                <div class="col-12">
+                    <label class="text-muted small">Content Preview (first 500 characters)</label>
+                    <div style="background:var(--bg2); border-radius:8px; padding:12px; font-size:0.85rem; line-height:1.6; max-height:150px; overflow-y:auto; color:var(--text-muted); white-space:pre-wrap; word-break:break-word;">
+                        ${file.content_preview}
+                    </div>
+                </div>` : `
+                <div class="col-12">
+                    <label class="text-muted small">Content Preview</label>
+                    <p class="text-muted small fst-italic">No text content extracted</p>
+                </div>`}
+            </div>
+            
+            <!-- Action Buttons inside modal -->
+            <div class="mt-4 d-flex gap-2">
+                <a href="/download/${file.id}" class="btn btn-success">
+                    <i class="bi bi-download me-2"></i>Download
+                </a>
+                <button class="btn btn-danger" onclick="deleteFile(${file.id}, '${file.filename}')">
+                    <i class="bi bi-trash me-2"></i>Delete
+                </button>
+            </div>`;
+    
+    } catch (error) {
+        document.getElementById('modalContent').innerHTML = `<p class="text-danger">Error loading details: ${error.message}</p>`;
+    }
+}
+
+// ============================================================
+// DELETE FILE
+// ============================================================
+
+async function deleteFile(fileId, filename) {
+    // Ask user to confirm before deleting
+    const confirmed = confirm(`Are you sure you want to delete "${filename}"?\n\nThis cannot be undone!`);
+    
+    if (!confirmed) return;
+    
+    try {
+        // Send DELETE request to server
+        const response = await fetch(`/delete/${fileId}`, {
+            method: 'DELETE'
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showToast(`"${filename}" deleted successfully`, 'success');
+            
+            // Close modal if open
+            const modal = bootstrap.Modal.getInstance(document.getElementById('fileDetailsModal'));
+            if (modal) modal.hide();
+            
+            // Remove row from table (smooth fade out)
+            const row = document.getElementById(`file-row-${fileId}`);
+            if (row) {
+                row.style.transition = 'opacity 0.4s, transform 0.4s';
+                row.style.opacity = '0';
+                row.style.transform = 'translateX(-20px)';
+                setTimeout(() => {
+                    row.remove();
+                    
+                    // Check if table is now empty
+                    const tbody = document.querySelector('tbody');
+                    if (tbody && tbody.children.length === 0) {
+                        location.reload();  // Reload to show empty state
+                    }
+                }, 400);
+            } else {
+                // If we can't find the row, just reload the page
+                setTimeout(() => location.reload(), 500);
+            }
+        } else {
+            showToast('Delete failed: ' + result.message, 'danger');
+        }
+        
+    } catch (error) {
+        showToast('Delete error: ' + error.message, 'danger');
+    }
+}

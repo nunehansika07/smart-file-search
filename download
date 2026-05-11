@@ -1,0 +1,81 @@
+// ============================================================
+// MAIN JAVASCRIPT - main.js
+// Common functions used across all pages
+// ============================================================
+
+// ============================================================
+// ACTIVE NAV LINK HIGHLIGHTING
+// ============================================================
+
+document.addEventListener('DOMContentLoaded', function () {
+    // Add fade-in animation to page
+    document.body.style.opacity = '0';
+    document.body.style.transition = 'opacity 0.3s ease';
+    setTimeout(() => { document.body.style.opacity = '1'; }, 50);
+});
+
+// ============================================================
+// HELPER: Show Bootstrap toast notification
+// ============================================================
+
+function showToast(message, type = 'success') {
+    // Create toast element
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} position-fixed`;
+    toast.style.cssText = `
+        bottom: 20px; right: 20px; z-index: 9999;
+        min-width: 280px; border-radius: 10px;
+        animation: slideIn 0.3s ease;
+    `;
+    toast.innerHTML = `
+        <i class="bi bi-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>
+        ${message}
+    `;
+    
+    document.body.appendChild(toast);
+    
+    // Remove after 3 seconds
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+// ============================================================
+// HELPER: Format file size in human-readable form
+// ============================================================
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+// ============================================================
+// HELPER: Highlight keyword in text
+// ============================================================
+
+function highlightText(text, keyword) {
+    if (!keyword || !text) return text;
+    
+    // Use regex to find all occurrences (case-insensitive)
+    const regex = new RegExp(`(${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    return text.replace(regex, '<span class="highlight">$1</span>');
+}
+
+// ============================================================
+// HELPER: Get icon for file category
+// ============================================================
+
+function getCategoryIcon(category) {
+    const icons = {
+        'Documents': 'bi-file-earmark-pdf',
+        'Images': 'bi-image',
+        'Presentations': 'bi-easel',
+        'Spreadsheets': 'bi-table',
+        'Text Files': 'bi-file-text',
+        'Others': 'bi-file-earmark'
+    };
+    return icons[category] || 'bi-file-earmark';
+}
